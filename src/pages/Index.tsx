@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { FileUploadZone } from '@/components/FileUploadZone';
 import { TextInputSection } from '@/components/TextInputSection';
 import { ApiKeySection } from '@/components/ApiKeySection';
 import { GenerateSection } from '@/components/GenerateSection';
 import { Presentation, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { generatePowerPoint, processContentToSlides } from '@/lib/pptxGenerator';
 
 const Index = () => {
   const { toast } = useToast();
@@ -18,7 +19,16 @@ const Index = () => {
   const [error, setError] = useState<string>();
   const [downloadUrl, setDownloadUrl] = useState<string>();
 
-  const canGenerate = templateFile && contentText.trim() && apiKey.trim();
+  const canGenerate = templateFile && contentText.trim().length > 10 && apiKey.trim();
+
+  // Cleanup blob URL when component unmounts
+  useEffect(() => {
+    return () => {
+      if (downloadUrl && downloadUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(downloadUrl);
+      }
+    };
+  }, [downloadUrl]);
 
   const handleGenerate = async () => {
     if (!canGenerate) return;
@@ -26,28 +36,29 @@ const Index = () => {
     setIsGenerating(true);
     setProgress(0);
     setError(undefined);
+    
+    // Cleanup previous blob URL
+    if (downloadUrl && downloadUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(downloadUrl);
+    }
     setDownloadUrl(undefined);
 
     try {
-      // Simulate progress for demo
-      const progressInterval = setInterval(() => {
-        setProgress(prev => {
-          if (prev >= 95) {
-            clearInterval(progressInterval);
-            return prev;
-          }
-          return prev + Math.random() * 10;
-        });
-      }, 500);
-
-      // This would be replaced with actual API call
-      await new Promise(resolve => setTimeout(resolve, 5000));
+      // Update progress
+      setProgress(20);
       
-      clearInterval(progressInterval);
+      // Process content into slides
+      const presentationData = processContentToSlides(contentText, guidance);
+      setProgress(40);
+      
+      // Generate PowerPoint
+      const pptxBlob = await generatePowerPoint(presentationData, templateFile);
+      setProgress(80);
+      
+      // Create download URL
+      const url = URL.createObjectURL(pptxBlob);
+      setDownloadUrl(url);
       setProgress(100);
-      
-      // Simulate successful generation
-      setDownloadUrl('#');
       
       toast({
         title: "Presentation Generated!",
@@ -55,10 +66,12 @@ const Index = () => {
       });
       
     } catch (err) {
-      setError('Failed to generate presentation. Please try again.');
+      console.error('PowerPoint generation error:', err);
+      const errorMessage = err instanceof Error ? err.message : 'Failed to generate presentation. Please try again.';
+      setError(errorMessage);
       toast({
         title: "Generation Failed",
-        description: "There was an error generating your presentation.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
