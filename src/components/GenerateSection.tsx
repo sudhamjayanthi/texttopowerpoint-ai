@@ -50,10 +50,10 @@ export const GenerateSection = ({
 
   const getProgressText = () => {
     if (progress === 0) return "Preparing...";
-    if (progress < 30) return "Analyzing content...";
-    if (progress < 60) return "Structuring slides...";
-    if (progress < 90) return "Applying template styling...";
-    return "Finalizing presentation...";
+    if (progress < 30) return "Processing content...";
+    if (progress < 60) return "Generating slides...";
+    if (progress < 90) return "Creating presentation...";
+    return "Finalizing...";
   };
 
   return (
@@ -125,7 +125,7 @@ export const GenerateSection = ({
           <p className="font-medium">Required to generate:</p>
           <ul className="space-y-1 ml-4">
             <li>• PowerPoint template file</li>
-            <li>• Content text</li>
+            <li>• Content text (minimum 10 characters)</li>
             <li>• Valid API key</li>
           </ul>
         </div>
